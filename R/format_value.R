@@ -53,6 +53,12 @@ formats_3d <- c(
 #' Currently valid format labels cannot be added dynamically. Format functions
 #' must be used for special cases.
 #'
+#' @details Any function can be used as the `format` argument of [format_value()],
+#' for example a formatting function created with [sprintf_format()] or [round_fmt()],
+#' to fully customize how values are printed.
+#'
+#' @seealso [sprintf_format()], [round_fmt()]
+#'
 #' @note The format label 'default' behaves identically to 'xx' when
 #'     formatting values. It can be used in upstream code (e.g.,
 #'     `rtables` layout creation) to indicate that a value should
@@ -148,14 +154,20 @@ check_aligns <- function(algn) {
 #' @return A formatting function which wraps and applies the specified `sprintf`-style format
 #'   to string `format`.
 #'
-#' @seealso [sprintf()]
+#' @seealso [sprintf()], [round_fmt()], [list_valid_format_labels()]
 #'
 #' @examples
 #' fmtfun <- sprintf_format("(N=%i")
 #' format_value(100, format = fmtfun)
 #'
 #' fmtfun2 <- sprintf_format("%.4f - %.2f")
-#' format_value(list(12.23456, 2.724))
+#' format_value(list(12.23456, 2.724), format = fmtfun2)
+#'
+#' fmtfun3 <- sprintf_format("this range => %.1f")
+#' format_value(100, format = fmtfun3)
+#'
+#' fmtfun4 <- sprintf_format("%.2f (%.1f%%)")
+#' format_value(list(12.23456, 2.724), format = fmtfun4)
 #'
 #' @export
 sprintf_format <- function(format) {
