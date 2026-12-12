@@ -468,10 +468,10 @@ test_that("pagination works with listings and newlines", {
     "——————————————————————————————————————————————————————————————————————",
     "vs   gear   mpg    cyl   disp   hp    drat    wt     qsec    am   carb",
     "——————————————————————————————————————————————————————————————————————",
-    "             B                                                        ",
-    "             C                                                        ",
     "0     4      21     6    160    110   3.9    2.62    16.46   1     4  ",
     "1     3      A      6    258    110   3.08   3.215   19.44   0     1  ",
+    "             B                                                        ",
+    "             C                                                        ",
     "——————————————————————————————————————————————————————————————————————",
     "",
     "main",
@@ -497,11 +497,22 @@ test_that("pagination works with listings and newlines", {
     "prov footer"
   )
 
-  expect_warning(
-    actual_output <- strsplit(export_as_txt(blmf, lpp = 17), "\n")[[1]],
-    "There are empty key columns in the listing"
+  # Multiline cells stay with their record when the listing is sorted, so no
+  # page starts with a key that has to be restored.
+  expect_silent(
+    actual_output <- strsplit(export_as_txt(blmf, lpp = 17), "\n")[[1]]
   )
 
   # Check that the output matches the expected output
   expect_equal(actual_output, expected_output)
+})
+
+test_that("pagination warns when a listing key has no label to repeat", {
+  df <- data.frame(id = "", val = as.character(seq_len(10)))
+  blmf <- basic_listing_mf(df, keycols = "id", add_decoration = FALSE)
+  expect_warning(
+    pages <- paginate_to_mpfs(blmf, lpp = 6),
+    "There are empty key columns in the listing"
+  )
+  expect_gt(length(pages), 1L)
 })

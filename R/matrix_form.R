@@ -1185,7 +1185,20 @@ basic_listing_mf <- function(df,
   mf_strings(dfmf)[1, ] <- colnames(mf_strings(dfmf)) # set colnames
 
   if (!is.null(keycols)) {
-    str_dfmf <- mf_strings(dfmf)[-1, ]
+    # Sort and suppress repeated keys by logical row. Sorting individual
+    # lines separates multiline labels from the records they identify.
+    groups <- mf_lgrouping(dfmf)
+    multiline <- anyDuplicated(groups) > 0L
+    if (multiline) {
+      first <- !duplicated(groups)
+      strings <- .compress_mat(mf_strings(dfmf), groups, "nl")
+      mf_strings(dfmf) <- sub("\n+$", "", strings)
+      mf_formats(dfmf) <- mf_formats(dfmf)[first, , drop = FALSE]
+      mf_spans(dfmf) <- mf_spans(dfmf)[first, , drop = FALSE]
+      mf_aligns(dfmf) <- mf_aligns(dfmf)[first, , drop = FALSE]
+      mf_lgrouping(dfmf) <- groups[first]
+    }
+    str_dfmf <- mf_strings(dfmf)[-1, , drop = FALSE]
     # Ordering
     ord <- do.call(
       order,
@@ -1195,7 +1208,7 @@ basic_listing_mf <- function(df,
         )
       )
     )
-    str_dfmf <- str_dfmf[ord, ]
+    str_dfmf <- str_dfmf[ord, , drop = FALSE]
     # Making keycols with empties
     curkey <- ""
     for (i in seq_along(keycols)) {
@@ -1213,6 +1226,9 @@ basic_listing_mf <- function(df,
       mf_strings(dfmf)[, keycols, drop = FALSE],
       mf_strings(dfmf)[, !colnames(mf_strings(dfmf)) %in% keycols, drop = FALSE]
     )
+    if (multiline) {
+      dfmf <- update_mf_rinfo_extents(mform_handle_newlines(dfmf))
+    }
   }
 
   dfmf$aligns[seq(2, nrow(dfmf$aligns)), ] <- "center" # the default for listings
@@ -1275,43 +1291,43 @@ reconstruct_basic_fnote_list <- function(mf) {
 
   tmp_strmat <- mf_strings(mf)[i_mat, j_mat, drop = FALSE]
 
-  # Only for listings - Fix pagination with empty values in key columns
-  if (nrow(tmp_strmat) > 0 && .is_listing_mf(mf)) { # safe check for empty listings
-    ind_keycols <- which(colnames(tmp_strmat) %in% keycols)
-
-    # Fix for missing labels in key columns (only for rlistings)
-    empty_keycols <- !nzchar(tmp_strmat[-seq_len(nlh), ind_keycols, drop = FALSE][1, ])
-
-    if (any(empty_keycols)) { # only if there are missing keycol labels
-      # actual column positions of the key columns that are empty on this page.
-      # `empty_keycols` is indexed relative to the key columns, so it must be
-      # mapped back onto the full column indices before subsetting/assigning
-      # (otherwise a shorter logical vector gets recycled across all columns).
-      empty_keycol_ind <- ind_keycols[empty_keycols]
-      # find the first non-empty label in the key columns
-      keycols_needed <- mf_strings(mf)[, empty_keycol_ind, drop = FALSE]
-      first_nonempty <- apply(keycols_needed, 2, function(x) {
-        section_ind <- i_mat[-seq_len(nlh)][1]
-        sec_ind_no_header <- seq_len(section_ind)[-seq_len(nlh)]
-        tail(x[sec_ind_no_header][nzchar(x[sec_ind_no_header])], 1)
-      })
-
-      # if there are only "" the previous returns character()
-      any_chr_empty <- if (length(first_nonempty) > 1) {
-        vapply(first_nonempty, length, numeric(1))
-      } else {
-        length(first_nonempty)
+  # A listing suppresses repeated keys. Restore the whole label from the
+  # previous logical row that printed it, including any internal blank lines.
+  if (row && .is_listing_mf(mf) && length(i_mat) > nlh && length(keycols)) {
+    groups <- mf_lgrouping(mf)
+    first <- i_mat[nlh + 1L]
+    first_lines <- which(groups[i_mat] == groups[first])
+    key_idx <- which(colnames(tmp_strmat) %in% keycols)
+    missing <- key_idx[colSums(tmp_strmat[first_lines, key_idx, drop = FALSE] != "") == 0L]
+    previous <- seq_len(first - 1L)
+    previous <- previous[previous > nlh]
+    labels <- lapply(missing, function(j) {
+      x <- mf_strings(mf)[, j]
+      last <- tail(previous[nzchar(x[previous])], 1L)
+      if (!length(last)) {
+        return(character())
       }
-      if (any(any_chr_empty == 0L)) {
-        warning(
-          "There are empty key columns in the listing. ",
-          "We keep empty strings for each page."
-        )
-        first_nonempty[any_chr_empty == 0L] <- ""
-      }
+      x[seq.int(match(groups[last], groups), last)]
+    })
 
-      # replace the empty labels with the first non-empty label
-      tmp_strmat[nlh + 1, empty_keycol_ind] <- unlist(first_nonempty)
+    if (any(lengths(labels) == 0L)) {
+      warning(
+        "There are empty key columns in the listing. ",
+        "We keep empty strings for each page."
+      )
+    }
+
+    # Extend only the first logical row. Repeat its layout metadata and
+    # leave new cells blank so the next record stays intact.
+    extra <- max(c(length(first_lines), lengths(labels))) - length(first_lines)
+    if (extra > 0L) {
+      after <- tail(first_lines, 1L)
+      i_mat <- append(i_mat, rep(i_mat[after], extra), after = after)
+      tmp_strmat <- mf_strings(mf)[i_mat, j_mat, drop = FALSE]
+      tmp_strmat[after + seq_len(extra), ] <- ""
+    }
+    for (k in seq_along(labels)) {
+      tmp_strmat[nlh + seq_along(labels[[k]]), missing[k]] <- labels[[k]]
     }
   }
 
