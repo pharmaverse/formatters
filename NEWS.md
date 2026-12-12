@@ -1,6 +1,7 @@
 ## formatters 0.5.13
 
 * Export `mf_col_widths` accessor (`getter` and `setter`).
+* Fixed listing pagination so multiline key column values are repeated in full on continuation pages, and multiline cells stay with their record when `basic_listing_mf()` sorts by key columns (#379).
 * Fixed a bug in listing pagination where the logical index of empty key columns was recycled across all columns, selecting the wrong columns for repeated key labels and (on recent R-devel) emitting a subscript-recycling warning that caused CRAN test failures.
 
 ## formatters 0.5.12

@@ -146,3 +146,24 @@ test_that("listings are correctly paginated when a wrapping happens on non-domin
   ))
   expect_silent(null <- sapply(pgs, function(x) toString(x)))
 })
+
+test_that("continuation pages repeat every line of a listing key (#379)", {
+  df <- data.frame(id = "A", info = "first", val = as.character(seq_len(20)))
+  keys <- c("id", "info")
+  lst <- basic_listing_mf(df, keycols = keys, add_decoration = FALSE)
+  # As in rlistings, repeated labels are suppressed before splitting cells.
+  mf_strings(lst)[2, keys] <- c("A/\nB", "line1/\nline2/\nline3")
+  lst <- mform_handle_newlines(lst)
+  lst <- update_mf_nlines(lst, max_width = 80)
+
+  pages <- paginate_to_mpfs(lst, lpp = 9, colwidths = c(4, 8, 4))
+  expect_gt(length(pages), 1L)
+  for (page in pages) {
+    lines <- mf_nlheader(page) + 1:3
+    expect_equal(unname(mf_strings(page)[lines, "id"]), c("A/", "B", ""))
+    expect_equal(unname(mf_strings(page)[lines, "info"]), c("line1/", "line2/", "line3"))
+    expect_lte(length(strsplit(toString(page), "\n")[[1]]), 9L)
+  }
+  values <- unlist(lapply(pages, function(page) mf_strings(page)[-1, "val"]))
+  expect_equal(unname(values[nzchar(values)]), df$val)
+})

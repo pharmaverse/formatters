@@ -1083,55 +1083,27 @@ paginate_indices <- function(obj,
 
   ## this wraps the cell contents AND shoves referential footnote
   ## info into mf_rinfo(mpf)
-  ori_mpf <- mpf # used for pulling right split labels
-  mpf <- do_cell_fnotes_wrap(ori_mpf, colwidths, max_width, tf_wrap = tf_wrap, fontspec = fontspec)
-
-  # rlistings note: if there is a wrapping in a keycol, it is not calculated correctly
-  #                 in the above call, so we need to keep this information in mf_rinfo
-  #                 and use it here.
-  mfri <- mf_rinfo(mpf)
-  ori_mfri <- mf_rinfo(ori_mpf) # no wrapping but yes wrapping of \n (see later)
   keycols <- .get_keycols_from_listing(mpf)
-  seq_nrh <- seq_len(mf_nlheader(ori_mpf)) # for Removal of header lines
-  if (NROW(mfri) > 1 && .is_listing_mf(mpf) && length(keycols) > 0) {
-    # Lets determine the groupings created by keycols
-    keycols_grouping_df <- NULL
-    for (i in seq_along(keycols)) {
-      kcol <- keycols[i]
-      # This makes the function work also in the case we have only matrix form (mainly for testing purposes)
-      ori_mpf_colnames <- names(mf_strings(ori_mpf)[1, , drop = TRUE])
-      kcolvec <- mf_strings(ori_mpf)[, ori_mpf_colnames == kcol][-seq_nrh]
+  key_idx <- which(colnames(mf_strings(mpf)) %in% keycols)
+  mpf <- do_cell_fnotes_wrap(mpf, colwidths, max_width, tf_wrap = tf_wrap, fontspec = fontspec)
 
-      # if the keycol is not present, we just use the previous one
-      for (j in seq_along(kcolvec)) {
-        if (j > 1 && kcolvec[j] == "") {
-          kcolvec[j] <- kcolvec[j - 1]
-        }
-      }
-
-      # # if there is already a self_extent (e.g. wrapping from \n), we take it into account
-      if (any(ori_mfri$self_extent > 1)) {
-        init_groupings <- unlist(lapply(seq(1, nrow(ori_mfri)), function(ii) rep(ii, ori_mfri$self_extent[ii])))
-        new_kcolvec <- rep("", nrow(ori_mfri))
-
-        # collapse the keycolvec by the initial groupings (here "" on keycols derives from \n in other cols)
-        for (uj in unique(init_groupings)) {
-          new_kcolvec[uj] <- paste0(kcolvec[init_groupings == uj], collapse = "\n")
-        }
-        kcolvec <- new_kcolvec
-      }
-
-      groupings <- as.numeric(factor(kcolvec, levels = unique(kcolvec)))
-      where_they_start <- which(c(1, diff(groupings)) > 0)
-      keycols_grouping_df <- cbind(
-        keycols_grouping_df,
-        where_they_start[groupings]
-      ) # take the groupings
+  # At a page break each suppressed key is printed again. Measure its own
+  # wrapped lines, not the height of another cell that shared its original row.
+  mfri <- mf_rinfo(mpf)
+  if (NROW(mfri) > 1 && .is_listing_mf(mpf) && length(key_idx)) {
+    body <- mf_lgrouping(mpf) > mf_nrheader(mpf)
+    groups <- mf_lgrouping(mpf)[body] - mf_nrheader(mpf)
+    starts <- which(!duplicated(groups))
+    ends <- which(!duplicated(groups, fromLast = TRUE))
+    extent <- mfri$self_extent
+    for (j in key_idx) {
+      present <- which(nzchar(mf_strings(mpf)[body, j]))
+      heights <- present - starts[groups[present]] + 1L
+      # Use the last non-empty key line up to and including each logical row.
+      repeated <- c(0L, heights)[findInterval(ends, present) + 1L]
+      extent <- pmax(extent, repeated + mfri$nreflines)
     }
-
-    # Creating the real self_extend for mf_rinfo (if the line is chosen for pagination start)
-    self_extent_df <- apply(keycols_grouping_df, 2, function(x) mfri$self_extent[x])
-    mf_rinfo(mpf) <- cbind(mfri, "self_extent_page_break" = apply(self_extent_df, 1, max))
+    mf_rinfo(mpf) <- cbind(mfri, self_extent_page_break = extent)
   }
 
   if (is.null(pg_size_spec$lpp)) {
