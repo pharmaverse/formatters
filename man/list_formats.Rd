@@ -25,6 +25,14 @@ We support \code{xx} style format labels grouped by 1d, 2d, and 3d.
 Currently valid format labels cannot be added dynamically. Format functions
 must be used for special cases.
 }
+\details{
+Any function can be used as the \code{format} argument of \code{\link[=format_value]{format_value()}}
+to fully customize how values are printed. \code{\link[=sprintf_format]{sprintf_format()}} builds such a
+function from a \code{sprintf}-style string, and \code{\link[=round_fmt]{round_fmt()}} can be wrapped in
+a custom function, e.g. \code{function(x, ...) round_fmt(x, digits = 2)}.
+Format functions may optionally accept \code{na_str}, \code{round_type}, and \code{output}
+arguments, which \code{\link[=format_value]{format_value()}} passes through when present.
+}
 \note{
 The format label 'default' behaves identically to 'xx' when
 formatting values. It can be used in upstream code (e.g.,
@@ -35,6 +43,11 @@ possible.
 \examples{
 list_valid_format_labels()
 
+format_value(c(1.2, 3.4), format = sprintf_format("\%.1f to \%.1f"))
+
 list_valid_aligns()
 
+}
+\seealso{
+\code{\link[=sprintf_format]{sprintf_format()}}, \code{\link[=round_fmt]{round_fmt()}}
 }

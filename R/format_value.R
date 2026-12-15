@@ -53,9 +53,12 @@ formats_3d <- c(
 #' Currently valid format labels cannot be added dynamically. Format functions
 #' must be used for special cases.
 #'
-#' @details Any function can be used as the `format` argument of [format_value()],
-#' for example a formatting function created with [sprintf_format()] or [round_fmt()],
-#' to fully customize how values are printed.
+#' @details Any function can be used as the `format` argument of [format_value()]
+#'   to fully customize how values are printed. [sprintf_format()] builds such a
+#'   function from a `sprintf`-style string, and [round_fmt()] can be wrapped in
+#'   a custom function, e.g. `function(x, ...) round_fmt(x, digits = 2)`.
+#'   Format functions may optionally accept `na_str`, `round_type`, and `output`
+#'   arguments, which [format_value()] passes through when present.
 #'
 #' @seealso [sprintf_format()], [round_fmt()]
 #'
@@ -71,6 +74,8 @@ formats_3d <- c(
 #'
 #' @examples
 #' list_valid_format_labels()
+#'
+#' format_value(c(1.2, 3.4), format = sprintf_format("%.1f to %.1f"))
 #'
 #' @name list_formats
 #' @export
