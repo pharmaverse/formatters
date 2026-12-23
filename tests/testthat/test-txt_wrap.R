@@ -523,3 +523,15 @@ testthat::test_that("topleft information works also when it takes more space tha
     )
   )
 })
+
+test_that("nlines defaults fontspec when max_width wraps strings", {
+  # Regression test for issue #299
+  expect_identical(nlines("01234567890", max_width = 5), 3L)
+  expect_identical(nlines(c("01234567890", "abc\ndefghij"), max_width = 5), 6L)
+  expect_identical(nlines(list("01234567890", NULL, "abc"), max_width = 5), 4L)
+  expect_identical(nlines("01234567890", max_width = 5, fontspec = NULL), 3L)
+  expect_identical(
+    nlines("01234567890", max_width = 5, fontspec = font_spec("Times")),
+    length(wrap_txt("01234567890", 5, fontspec = font_spec("Times")))
+  )
+})
