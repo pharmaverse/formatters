@@ -28,10 +28,19 @@ must be used for special cases.
 \details{
 Any function can be used as the \code{format} argument of \code{\link[=format_value]{format_value()}}
 to fully customize how values are printed. \code{\link[=sprintf_format]{sprintf_format()}} builds such a
-function from a \code{sprintf}-style string, and \code{\link[=round_fmt]{round_fmt()}} can be wrapped in
-a custom function, e.g. \code{function(x, ...) round_fmt(x, digits = 2)}.
-Format functions may optionally accept \code{na_str}, \code{round_type}, and \code{output}
-arguments, which \code{\link[=format_value]{format_value()}} passes through when present.
+function from a \code{sprintf}-style string. Note that the function it builds
+declares none of \code{na_str}, \code{round_type}, or \code{output}, so \code{ink[=format_value]{format_value()}}
+never passes those arguments to it and it ignores them: a missing value is
+handed to \code{ink[=sprintf]{sprintf()}} as-is and prints literally as \code{NA} (for example
+\code{sprintf_format("\%s units")(NA)} is \code{"NA units"}), whatever \code{na_str} is set
+to. To wrap \code{ink[=round_fmt]{round_fmt()}}, declare the arguments by name and map over the
+values, e.g.
+\code{function(x, na_str, round_type, ...) mapply(round_fmt, x, na_str = na_str, MoreArgs = list(digits = 2, round_type = round_type), USE.NAMES = FALSE)}.
+\code{ink[=round_fmt]{round_fmt()}} formats a single value, hence \code{mapply()} for a vector \code{x}
+(with \code{na_str} recycled or matched element by element). In general, format
+functions may optionally accept \code{na_str}, \code{round_type}, and \code{output}
+arguments, which \code{ink[=format_value]{format_value()}} passes through only when the function
+declares them by name; a trailing \code{...} does not receive them.
 }
 \note{
 The format label 'default' behaves identically to 'xx' when
@@ -43,11 +52,11 @@ possible.
 \examples{
 list_valid_format_labels()
 
-format_value(c(1.2, 3.4), format = sprintf_format("\%.1f to \%.1f"))
+format_value(list(1.2, 3.4), format = sprintf_format("\%.1f to \%.1f"))
 
 list_valid_aligns()
 
 }
 \seealso{
-\code{\link[=sprintf_format]{sprintf_format()}}, \code{\link[=round_fmt]{round_fmt()}}
+\code{\link[=format_value]{format_value()}}, \code{\link[=sprintf_format]{sprintf_format()}}, \code{\link[=round_fmt]{round_fmt()}}
 }

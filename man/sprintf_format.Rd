@@ -10,26 +10,35 @@ sprintf_format(format)
 \item{format}{(\code{string})\cr a format string passed to \code{\link[=sprintf]{sprintf()}}.}
 }
 \value{
-A formatting function which wraps and applies the specified \code{sprintf}-style format
-to string \code{format}.
+A formatting function that applies the \code{sprintf}-style string \code{format}
+to the value(s) passed to it (a list for multiple placeholders).
 }
 \description{
 Specify text format via a \code{sprintf} format string
 }
+\details{
+The returned function is \code{function(x, ...)} and declares none of
+\code{na_str}, \code{round_type}, or \code{output}, so \code{\link[=format_value]{format_value()}} never passes
+those arguments to it: they are ignored, and a missing value prints
+literally as \code{NA} (for example \code{sprintf_format("\%s units")(NA)} is
+\code{"NA units"}), whatever \code{na_str} is set to. Use a custom format function
+declaring \code{na_str} by name if missing values need a different string.
+}
 \examples{
-fmtfun <- sprintf_format("(N=\%i")
+fmtfun <- sprintf_format("(N=\%i)")
 format_value(100, format = fmtfun)
 
 fmtfun2 <- sprintf_format("\%.4f - \%.2f")
 format_value(list(12.23456, 2.724), format = fmtfun2)
 
-fmtfun3 <- sprintf_format("this range => \%.1f")
-format_value(100, format = fmtfun3)
+fmtfun3 <- sprintf_format("range: \%.1f to \%.1f")
+format_value(list(1.2, 3.4), format = fmtfun3)
 
-fmtfun4 <- sprintf_format("\%.2f (\%.1f\%\%)")
-format_value(list(12.23456, 2.724), format = fmtfun4)
+# \%\% prints a literal \%; values are not rescaled
+fmtfun4 <- sprintf_format("\%.2f (\%.1f\%)")
+format_value(list(12.23456, 27.24), format = fmtfun4)
 
 }
 \seealso{
-\code{\link[=sprintf]{sprintf()}}, \code{\link[=round_fmt]{round_fmt()}}, \code{\link[=list_valid_format_labels]{list_valid_format_labels()}}
+\code{\link[=format_value]{format_value()}}, \code{\link[=sprintf]{sprintf()}}, \code{\link[=round_fmt]{round_fmt()}}, \code{\link[=list_valid_format_labels]{list_valid_format_labels()}}
 }

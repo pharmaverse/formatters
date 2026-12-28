@@ -55,12 +55,21 @@ formats_3d <- c(
 #'
 #' @details Any function can be used as the `format` argument of [format_value()]
 #'   to fully customize how values are printed. [sprintf_format()] builds such a
-#'   function from a `sprintf`-style string, and [round_fmt()] can be wrapped in
-#'   a custom function, e.g. `function(x, ...) round_fmt(x, digits = 2)`.
-#'   Format functions may optionally accept `na_str`, `round_type`, and `output`
-#'   arguments, which [format_value()] passes through when present.
+#'   function from a `sprintf`-style string. Note that the function it builds
+#'   declares none of `na_str`, `round_type`, or `output`, so [format_value()]
+#'   never passes those arguments to it and it ignores them: a missing value is
+#'   handed to [sprintf()] as-is and prints literally as `NA` (for example
+#'   `sprintf_format("%s units")(NA)` is `"NA units"`), whatever `na_str` is set
+#'   to. To wrap [round_fmt()], declare the arguments by name and map over the
+#'   values, e.g.
+#'   `function(x, na_str, round_type, ...) mapply(round_fmt, x, na_str = na_str, MoreArgs = list(digits = 2, round_type = round_type), USE.NAMES = FALSE)`.
+#'   [round_fmt()] formats a single value, hence `mapply()` for a vector `x`
+#'   (with `na_str` recycled or matched element by element). In general, format
+#'   functions may optionally accept `na_str`, `round_type`, and `output`
+#'   arguments, which [format_value()] passes through only when the function
+#'   declares them by name; a trailing `...` does not receive them.
 #'
-#' @seealso [sprintf_format()], [round_fmt()]
+#' @seealso [format_value()], [sprintf_format()], [round_fmt()]
 #'
 #' @note The format label 'default' behaves identically to 'xx' when
 #'     formatting values. It can be used in upstream code (e.g.,
@@ -75,7 +84,7 @@ formats_3d <- c(
 #' @examples
 #' list_valid_format_labels()
 #'
-#' format_value(c(1.2, 3.4), format = sprintf_format("%.1f to %.1f"))
+#' format_value(list(1.2, 3.4), format = sprintf_format("%.1f to %.1f"))
 #'
 #' @name list_formats
 #' @export
@@ -156,23 +165,31 @@ check_aligns <- function(algn) {
 #'
 #' @param format (`string`)\cr a format string passed to [sprintf()].
 #'
-#' @return A formatting function which wraps and applies the specified `sprintf`-style format
-#'   to string `format`.
+#' @details The returned function is `function(x, ...)` and declares none of
+#'   `na_str`, `round_type`, or `output`, so [format_value()] never passes
+#'   those arguments to it: they are ignored, and a missing value prints
+#'   literally as `NA` (for example `sprintf_format("%s units")(NA)` is
+#'   `"NA units"`), whatever `na_str` is set to. Use a custom format function
+#'   declaring `na_str` by name if missing values need a different string.
 #'
-#' @seealso [sprintf()], [round_fmt()], [list_valid_format_labels()]
+#' @return A formatting function that applies the `sprintf`-style string `format`
+#'   to the value(s) passed to it (a list for multiple placeholders).
+#'
+#' @seealso [format_value()], [sprintf()], [round_fmt()], [list_valid_format_labels()]
 #'
 #' @examples
-#' fmtfun <- sprintf_format("(N=%i")
+#' fmtfun <- sprintf_format("(N=%i)")
 #' format_value(100, format = fmtfun)
 #'
 #' fmtfun2 <- sprintf_format("%.4f - %.2f")
 #' format_value(list(12.23456, 2.724), format = fmtfun2)
 #'
-#' fmtfun3 <- sprintf_format("this range => %.1f")
-#' format_value(100, format = fmtfun3)
+#' fmtfun3 <- sprintf_format("range: %.1f to %.1f")
+#' format_value(list(1.2, 3.4), format = fmtfun3)
 #'
+#' # %% prints a literal %; values are not rescaled
 #' fmtfun4 <- sprintf_format("%.2f (%.1f%%)")
-#' format_value(list(12.23456, 2.724), format = fmtfun4)
+#' format_value(list(12.23456, 27.24), format = fmtfun4)
 #'
 #' @export
 sprintf_format <- function(format) {
