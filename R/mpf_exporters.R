@@ -260,8 +260,11 @@ mpf_to_rtf <- function(mpf,
     nrow = 10000L
   ) ## dont allow r2rtf to restrict lines per page beyond actual real eastate
   rtfpg <- r2rtf::rtf_title(rtfpg, main_title(mpf), subtitles(mpf), text_font = 1)
+  ## r2rtf needs positive widths, but the width of a column without any text is 0
+  colwidths <- pmax(colwidths, 1)
   for (i in seq_len(nlr)) {
-    hdrlndat <- prep_header_line(mpf, i)
+    ## "|" separates the cells of a column header in r2rtf, so write it as an RTF character in labels
+    hdrlndat <- gsub("|", "\\uc1\\u124*", prep_header_line(mpf, i), fixed = TRUE)
     rtfpg <- r2rtf::rtf_colheader(rtfpg,
       paste(hdrlndat, collapse = " | "),
       col_rel_width = unlist(tapply(colwidths,
@@ -283,17 +286,11 @@ mpf_to_rtf <- function(mpf,
     text_font_size = font_size
   )
 
-  for (i in seq_along(mpf$ref_footnotes)) {
-    rtfpg <- r2rtf::rtf_footnote(rtfpg,
-      mpf$ref_footnotes[i],
-      border_top = if (i == 1) "single" else "",
-      border_bottom = if (i == length(mpf$ref_footnotes)) "single" else "",
-      text_font = 9
-    )
-  }
-
-  if (length(main_footer(mpf)) > 0) {
-    rtfpg <- r2rtf::rtf_footnote(rtfpg, main_footer(mpf), text_font = 9)
+  ## each call of rtf_footnote() replaces the footnotes of the call before,
+  ## so referential footnotes and the main footer are written in one call
+  footnotes <- c(mpf$ref_footnotes, main_footer(mpf))
+  if (length(footnotes) > 0) {
+    rtfpg <- r2rtf::rtf_footnote(rtfpg, footnotes, text_font = 9)
   }
   if (length(prov_footer(mpf)) > 0) {
     rtfpg <- r2rtf::rtf_source(rtfpg, prov_footer(mpf), text_font = 9)
