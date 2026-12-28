@@ -227,3 +227,39 @@ test_that("exporting lists of tables and listings works", {
   expect_true(file.exists(tmpf))
   file.remove(tmpf)
 })
+
+test_that("export_as_rtf works with columns without text and with | in column labels", {
+  skip_if_not_installed("r2rtf")
+
+  bmf <- basic_matrix_form(data.frame(a = c("x", "y"), b = c("1", "2")))
+  mf_strings(bmf)[, 1] <- ""
+  mf_strings(bmf)[1, 2] <- "A|B"
+  mf_col_widths(bmf) <- propose_column_widths(bmf)
+  expect_equal(unname(mf_col_widths(bmf)[1]), 0)
+
+  expect_silent(output <- export_as_rtf(bmf))
+  expect_match(output, "A\\uc1\\u124*B", fixed = TRUE)
+  output <- strsplit(output, "\n", fixed = TRUE)[[1]]
+  # the header and each row of the table have 3 cells, and the first one has a width
+  row_end <- cumsum(grepl("\\row", output, fixed = TRUE))
+  right <- grep("\\cellx", output, fixed = TRUE)
+  expect_identical(as.vector(table(row_end[right]))[1:3], rep(3L, 3))
+  expect_false(any(grepl("\\cellx0$", output)))
+})
+
+test_that("export_as_rtf writes referential footnotes and the main footer", {
+  skip_if_not_installed("r2rtf")
+
+  bmf <- basic_matrix_form(data.frame(a = c("x", "y"), b = c("1", "2")))
+  bmf$strings[2, 1] <- paste(bmf$strings[2, 1, drop = TRUE], "{1}")
+  bmf$strings[3, 2] <- paste(bmf$strings[3, 2, drop = TRUE], "{2}")
+  mf_rfnotes(bmf) <- c("{1} - Row note", "{2} - Cell note")
+  bmf <- mform_build_refdf(bmf)
+  mf_rfnotes(bmf) <- reconstruct_basic_fnote_list(bmf)
+  main_footer(bmf) <- "Main footer"
+
+  output <- export_as_rtf(bmf)
+  expect_match(output, "Row note", fixed = TRUE)
+  expect_match(output, "Cell note", fixed = TRUE)
+  expect_match(output, "Main footer", fixed = TRUE)
+})

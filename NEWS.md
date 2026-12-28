@@ -1,3 +1,8 @@
+## formatters 0.5.13.9000
+
+* `export_as_rtf()` works with `r2rtf` 1.4.0 for tables with a column without text and with `|` in column labels or the top left text (#383).
+* `export_as_rtf()` now writes all referential footnotes, not only the main footer (#383).
+
 ## formatters 0.5.13
 
 * Export `mf_col_widths` accessor (`getter` and `setter`).
