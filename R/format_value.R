@@ -53,15 +53,12 @@ formats_3d <- c(
 #' Currently valid format labels cannot be added dynamically. Format functions
 #' must be used for special cases.
 #'
-#' @details Any function can be used as the `format` argument of [format_value()]
-#'   to fully customize how values are printed. [sprintf_format()] builds such a
-#'   function from a `sprintf`-style string. Note that the function it builds
-#'   declares none of `na_str`, `round_type`, or `output`, so [format_value()]
-#'   never passes those arguments to it and it ignores them: a missing value is
-#'   handed to [sprintf()] as-is and prints literally as `NA` (for example
-#'   `sprintf_format("%s units")(NA)` is `"NA units"`), whatever `na_str` is set
-#'   to. To wrap [round_fmt()], declare the arguments by name and map over the
-#'   values, e.g.
+#' @details A function returning a single character string (length 1) can
+#'   be used as the `format` argument of [format_value()] to fully customize
+#'   how values are printed. [sprintf_format()] builds such a function from a
+#'   `sprintf`-style string; see [sprintf_format()] for how missing values are
+#'   handled there. To wrap [round_fmt()], declare the arguments by name and
+#'   map over the values, e.g.
 #'   `function(x, na_str, round_type, ...) mapply(round_fmt, x, na_str = na_str, MoreArgs = list(digits = 2, round_type = round_type), USE.NAMES = FALSE)`.
 #'   [round_fmt()] formats a single value, hence `mapply()` for a vector `x`
 #'   (with `na_str` recycled or matched element by element). In general, format
